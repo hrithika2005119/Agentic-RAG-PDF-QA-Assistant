@@ -1,4 +1,7 @@
-import fitz
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz
 from pathlib import Path
 
 def extract_text(pdf_path: Path):

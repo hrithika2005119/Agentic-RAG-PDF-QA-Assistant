@@ -21,9 +21,10 @@ def load_index(file_path):
     return index
 
 
-index = create_index(768)
-save_index(index, "vector_db/pdf_index.faiss")
+if __name__ == "__main__":
+    index = create_index(768)
+    save_index(index, "vector_db/pdf_index.faiss")
 
-loaded_index = load_index("vector_db/pdf_index.faiss")
-print("Index dimensions:", loaded_index.d)
-print("Number of vectors:", loaded_index.ntotal)
+    loaded_index = load_index("vector_db/pdf_index.faiss")
+    print("Index dimensions:", loaded_index.d)
+    print("Number of vectors:", loaded_index.ntotal)

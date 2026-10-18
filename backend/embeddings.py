@@ -3,12 +3,14 @@ import ollama
 def load_model():
     model_name = "nomic-embed-text"
 
-    models = ollama.list()
+    models_info = ollama.list()
+    models = models_info.get("models", []) if isinstance(models_info, dict) else getattr(models_info, "models", [])
 
-    for model in models["models"]:
-        if model.model.startswith(model_name):
+    for m in models:
+        name = m.get("model", "") if isinstance(m, dict) else getattr(m, "model", "")
+        if name.startswith(model_name):
             return model_name
-        
+
     raise RuntimeError(f"{model_name} is not available in Ollama.")
 
 def generate_embeddings(chunks):

@@ -1,6 +1,21 @@
+# Byte-compiled / optimized files
 __pycache__/
-*.__pyc
+*.py[cod]
+*$py.class
+
+# Virtual environments
 .venv/
 venv/
 .env/
+env/
+
+# Operating System
+.DS_Store
+Thumbs.db
+
+# Documents and temporary files
 documents/
+*.pdf
+
+# Vector DB generated indexes
+vector_db/*.faiss
