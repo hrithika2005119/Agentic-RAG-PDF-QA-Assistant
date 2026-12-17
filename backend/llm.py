@@ -1,50 +1,32 @@
-import ollama
 
-DEFAULT_LLM = "llama3"
+import os
+from dotenv import load_dotenv
+from groq import Groq
+
+load_dotenv()
+
+api_key = os.getenv("GROQ_API_KEY")
+
+if not api_key:
+    raise RuntimeError("GROQ_API_KEY is missing from the .env file.")
+
+client = Groq(api_key=api_key)
+
+DEFAULT_LLM = "openai/gpt-oss-120b"
 
 
 def get_available_llm(preferred_model: str = DEFAULT_LLM) -> str:
     """
-    Check available models in Ollama and return the preferred model or a fallback.
+    Return the configured Groq model.
     """
-    try:
-        models_info = ollama.list()
-        # Handle dict or list format across ollama versions
-        models = models_info.get("models", []) if isinstance(models_info, dict) else getattr(models_info, "models", [])
-
-        model_names = []
-        for m in models:
-            name = m.get("model", "") if isinstance(m, dict) else getattr(m, "model", "")
-            model_names.append(name)
-
-        # Check for preferred model first
-        for name in model_names:
-            if name.startswith(preferred_model):
-                return preferred_model
-
-        # Fallback to any non-embedding model
-        for name in model_names:
-            if not any(emb in name.lower() for emb in ["embed", "nomic", "bge"]):
-                return name.split(":")[0]
-
-    except Exception as e:
-        print(f"[Warning] Error listing Ollama models: {e}")
-
     return preferred_model
 
 
 def generate_answer(query: str, context: str, model_name: str = None) -> str:
     """
-    Generate an answer to a user query using the retrieved RAG context.
-
-    Input:
-        query: User question
-        context: Context text extracted from PDF chunks
-        model_name: Optional model override (defaults to available LLM like llama3)
-
-    Output:
-        answer: Generated response string
+    Generate an answer using retrieved RAG context.
     """
+
     if model_name is None:
         model_name = get_available_llm()
 
@@ -61,20 +43,26 @@ def generate_answer(query: str, context: str, model_name: str = None) -> str:
         {"role": "user", "content": query}
     ]
 
-    response = ollama.chat(
+    response = client.chat.completions.create(
         model=model_name,
-        messages=messages
+        messages=messages,
+        temperature=0.2
     )
 
-    return response["message"]["content"]
+    return response.choices[0].message.content
 
 
 if __name__ == "__main__":
     sample_context = (
-        "Retrieval-Augmented Generation (RAG) is a technique that combines information "
-        "retrieval with large language models to generate accurate, context-aware answers."
+        "Retrieval-Augmented Generation (RAG) is a technique that combines "
+        "information retrieval with large language models to generate "
+        "accurate, context-aware answers."
     )
+
     sample_query = "What is Retrieval-Augmented Generation?"
-    print(f"Testing LLM generation with query: '{sample_query}'...\n")
-    ans = generate_answer(sample_query, sample_context)
-    print("Answer:\n", ans)
+
+    print("Testing Groq LLM generation...\n")
+
+    answer = generate_answer(sample_query, sample_context)
+
+    print("Answer:\n", answer)

@@ -1,10 +1,10 @@
+
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from backend.upload import upload_pdf
-from rag import process_document, ask_question
-from backend.chat_history import initialize_database
 from pathlib import Path
 
+from backend.upload import upload_pdf
+from rag import process_document, ask_question
 from backend.chat_history import (
     initialize_database,
     create_conversation,
@@ -21,13 +21,16 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
 @app.on_event("startup")
 def startup_event():
     initialize_database()
 
+
 app.state.index = None
 app.state.metadata_mapping = None
 app.state.conversation_id = None
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,6 +39,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 @app.get("/")
 def home():
@@ -60,12 +64,11 @@ async def upload_document(file: UploadFile = File(...)):
     app.state.index = index
     app.state.metadata_mapping = metadata_mapping
 
-
-    # Create a saved conversation for this PDF
     conversation_id = create_conversation(
         title=file.filename,
         document_path=str(file_path)
     )
+
     app.state.conversation_id = conversation_id
 
     return {
@@ -90,7 +93,6 @@ async def ask_document(question: str):
             "error": "No active conversation found."
         }
 
-    # Generate the AI answer
     result = ask_question(
         question,
         app.state.index,
@@ -98,14 +100,12 @@ async def ask_document(question: str):
         top_k=3
     )
 
-    # Save user's question
     save_message(
         conversation_id,
         "user",
         question
     )
 
-    # Save AI answer and retrieved sources
     save_message(
         conversation_id,
         "assistant",
@@ -137,7 +137,6 @@ def open_conversation(conversation_id: int):
 
     messages = get_conversation_messages(conversation_id)
 
-    # Restore the PDF's RAG index
     pdf_path = conversation["document_path"]
 
     if not pdf_path or not Path(pdf_path).is_file():
@@ -154,3 +153,24 @@ def open_conversation(conversation_id: int):
         "messages": messages
     }
 
+
+# Delete conversation
+@app.delete("/conversations/{conversation_id}")
+def remove_conversation(conversation_id: int):
+    conversation = get_conversation(conversation_id)
+
+    if conversation is None:
+        return {"error": "Conversation not found."}
+
+    delete_conversation(conversation_id)
+
+    # Clear active chat if the deleted conversation was open
+    if app.state.conversation_id == conversation_id:
+        app.state.index = None
+        app.state.metadata_mapping = None
+        app.state.conversation_id = None
+
+    return {
+        "message": "Conversation deleted successfully!",
+        "conversation_id": conversation_id
+    }

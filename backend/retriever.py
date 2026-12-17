@@ -1,33 +1,51 @@
+
 import numpy as np
-try:
-    from backend.embeddings import load_model
-except ImportError:
-    from embeddings import load_model
-import ollama
+from google import genai
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+api_key = os.getenv("GEMINI_API_KEY")
+
+if not api_key:
+    raise RuntimeError("GEMINI_API_KEY is missing from the .env file.")
+
+client = genai.Client(api_key=api_key)
+
+MODEL_NAME = "gemini-embedding-001"
 
 
 def generate_query_embedding(query: str):
-    model = load_model()
+    response = client.models.embed_content(
+        model=MODEL_NAME,
+        contents=query,
+        config={
+            "output_dimensionality": 768,
+            "task_type": "RETRIEVAL_QUERY"
+        }
+    )
 
-    response = ollama.embed(
-        model=model, 
-        input=query
-        )
-    
-    embedding = response["embeddings"][0]
+    embedding = response.embeddings[0].values
 
     embedding = np.array(
         embedding,
         dtype=np.float32
-        )
-    
+    )
+
     return embedding
 
 
 def search(index, query_embedding, top_k=5):
-    query_embedding = np.array([query_embedding],  dtype=np.float32)
+    query_embedding = np.array(
+        [query_embedding],
+        dtype=np.float32
+    )
 
-    distances, indices = index.search(query_embedding, top_k)
+    distances, indices = index.search(
+        query_embedding,
+        top_k
+    )
 
     return indices[0], distances[0]
 
@@ -38,6 +56,7 @@ def get_relevant_chunks(indices, metadata_mapping):
     for index in indices:
         if index == -1:
             continue
+
         chunk = metadata_mapping[int(index)]
         relevant_chunks.append(chunk)
 
@@ -49,4 +68,5 @@ if __name__ == "__main__":
 
     query_embedding = generate_query_embedding(query)
 
-    print("Query embedding shape:" , query_embedding.shape)
+    print("Query embedding shape:", query_embedding.shape)
+    print("Vector length:", len(query_embedding))
