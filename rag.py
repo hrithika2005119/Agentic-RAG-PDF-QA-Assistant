@@ -6,17 +6,17 @@ backend_dir = Path(__file__).resolve().parent / "backend"
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from pdf_processor import extract_text
-from chunking import split_chunks
-from embeddings import generate_embeddings
-from database import create_index, add_embeddings, save_index
-from retriever import (
+from backend.pdf_processor import extract_text
+from backend.chunking import split_chunks
+from backend.embeddings import generate_embeddings
+from backend.database import create_index, add_embeddings, save_index
+from backend.retriever import (
     generate_query_embedding,
     search,
     get_relevant_chunks
 )
 try:
-    from llm import generate_answer
+    from backend.llm import generate_answer
 except ImportError:
     generate_answer = None
 

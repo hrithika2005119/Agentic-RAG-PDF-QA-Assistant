@@ -1,3 +1,4 @@
+backend/chat_history.db
 # Byte-compiled / optimized files
 __pycache__/
 *.py[cod]
